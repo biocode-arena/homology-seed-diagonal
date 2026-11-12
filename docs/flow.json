@@ -300,7 +300,7 @@
     {
       "id": "window",
       "title": "Filter first-seed windows",
-      "detail": "Maximise ungapped score F over ≤48 pairs; starts are max(0, seed position−24) in each sequence.",
+      "detail": "Maximise ungapped score F over ≤48 residue pairs; starts are max(0, seed position−24) in each sequence.",
       "methods": [
         "prefilter/ungapped_filtering/ungapped_extension"
       ],

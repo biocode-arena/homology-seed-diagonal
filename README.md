@@ -22,9 +22,12 @@ Rank 16 of 26 in the homology Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How Seed Diagonal works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot. ◆ step uses a method outside the reference library (figure 2).*
 
-Indexes query words of four residues, switching to five for database files larger than 500 million bytes, and streams database sequences through the index.
-Candidates whose first-seed ungapped window score is at least 2 receive an affine-gap local score; those scoring at least 13 also receive a global score, and ranking combines the global score, four times the local score, and twice the window score.
-It retains at most 4,000 hits per query and divides the ranking score by 20, then fills the E-value field with two raised to the negative scaled score, subject to numeric bounds; this is an uncalibrated score transform.
+- Indexes four-residue query words, switching to five residues for database files larger than 500 million bytes
+- Assigns an affine-gap local score when the first-seed ungapped window score is at least 2
+- Adds a global score to candidates scoring at least 13
+- Ranks by the global score plus four times the local score plus twice the window score
+- Retains at most 4,000 hits per query
+- Uses a bounded, uncalibrated E-value transform: two raised to the power of -(ranking score / 20)
 
 ## Design compared with established tools
 
