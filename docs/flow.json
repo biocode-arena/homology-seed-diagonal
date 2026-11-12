@@ -1,0 +1,697 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "Seed Diagonal",
+  "category": "homology",
+  "source": {
+    "files": [
+      "build.sh",
+      "main.cpp",
+      "run.sh"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-11"
+  },
+  "inputs": [
+    {
+      "id": "queries",
+      "label": "Query proteins",
+      "format": "FASTA",
+      "read": true
+    },
+    {
+      "id": "database",
+      "label": "Database",
+      "format": "FASTA",
+      "read": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "hits",
+      "label": "Ranked hits",
+      "format": "TSV: query, target, E, B"
+    }
+  ],
+  "stages": [
+    {
+      "id": "read",
+      "title": "Read and encode queries",
+      "detail": "Load query FASTA; retain 20 amino acid codes. Other residues break words and score −4.",
+      "methods": [
+        "sequence_representation/alphabet/full_amino_acid_alphabet"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "queries"
+      ],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            158,
+            158
+          ],
+          "snippet": "for (int i=0;i<256;++i) aa[i]=-1;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            159,
+            159
+          ],
+          "snippet": "const char *letters=\"arndcqeghilkmfpstwyv\";"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            160,
+            160
+          ],
+          "snippet": "for (int i=0;i<20;++i) aa[(unsigned char)letters[i]]=i;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            164,
+            164
+          ],
+          "snippet": "std::ifstream qin(argv[1]);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            167,
+            167
+          ],
+          "snippet": "while (read_record(qin,x)) qs.push_back(x);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            82,
+            82
+          ],
+          "snippet": "for (int j=0; j<seedK; ++j) { int z=code(s[p+j]); if (z<0) return -1; x=x*20+z; }"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            94,
+            94
+          ],
+          "snippet": "int v=(a<0||b<0) ? -4 : mat[a][b];"
+        }
+      ]
+    },
+    {
+      "id": "index",
+      "title": "Index overlapping query words",
+      "detail": "Index every valid word: k=4, or k=5 when the database exceeds 500,000,000 bytes.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            35,
+            35
+          ],
+          "snippet": "static int seedK = 4;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            171,
+            171
+          ],
+          "snippet": "if (stat(argv[2], &dbstat)==0 && dbstat.st_size > 500000000LL) seedK=5;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            178,
+            178
+          ],
+          "snippet": "for (int p=0; p+seedK <= (int)s.size(); ++p) {"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            179,
+            179
+          ],
+          "snippet": "int k=key_at(s,p); if (k<0) continue;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            180,
+            180
+          ],
+          "snippet": "occ.push_back({(uint32_t)qi,(uint32_t)p,head[k]}); head[k]=(int)occ.size()-1;"
+        }
+      ]
+    },
+    {
+      "id": "stream",
+      "title": "Stream database proteins",
+      "detail": "Traverse database records once, splitting byte ranges across workers; use one worker below 1 MB.",
+      "methods": [
+        "search_strategy/pass_structure/single_pass"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "database"
+      ],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            190,
+            190
+          ],
+          "snippet": "int nth=1; if (argc>=5) { nth=std::atoi(argv[4]); if (nth<1) nth=1; if (nth>32) nth=32; }"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            191,
+            191
+          ],
+          "snippet": "if (fsize < 1000000) nth=1;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            225,
+            225
+          ],
+          "snippet": "uint64_t begin=fsize*(uint64_t)tid/(uint64_t)nth;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            226,
+            226
+          ],
+          "snippet": "uint64_t end=fsize*(uint64_t)(tid+1)/(uint64_t)nth;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            227,
+            227
+          ],
+          "snippet": "std::ifstream din(argv[2]); if (!din) return;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            230,
+            230
+          ],
+          "snippet": "while (read_record(din,t)) {"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            233,
+            233
+          ],
+          "snippet": "process(t,serial,w);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            235,
+            235
+          ],
+          "snippet": "if (tid+1<nth && pos>=0 && (uint64_t)pos>=end) break;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            240,
+            240
+          ],
+          "snippet": "for (int i=0;i<nth;++i) workers.emplace_back(worker,i);"
+        }
+      ]
+    },
+    {
+      "id": "seed",
+      "title": "Find exact word matches",
+      "detail": "Look up every valid target word; the first exact match creates each query–target candidate.",
+      "methods": [
+        "seeding/exact_words/contiguous_exact_word"
+      ],
+      "condition": null,
+      "drops": "Pairs without an exact word",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            198,
+            198
+          ],
+          "snippet": "for (int p=0; p+seedK <= (int)t.s.size(); ++p) {"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            199,
+            199
+          ],
+          "snippet": "int k=key_at(t.s,p); if (k<0) continue;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            200,
+            200
+          ],
+          "snippet": "for (int oi=head[k]; oi>=0; oi=occ[oi].next) {"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            202,
+            202
+          ],
+          "snippet": "if (w.stamp[qi]!=tag) {"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            205,
+            205
+          ],
+          "snippet": "w.best_fast[qi]=seed_window(qs[qi].s,t.s,(int)occ[oi].p,p); w.candidates.push_back(qi);"
+        }
+      ]
+    },
+    {
+      "id": "window",
+      "title": "Filter first-seed windows",
+      "detail": "Maximise ungapped score F over ≤48 pairs; starts are max(0, seed position−24) in each sequence.",
+      "methods": [
+        "prefilter/ungapped_filtering/ungapped_extension"
+      ],
+      "condition": "If an exact word matches",
+      "drops": "Pairs with F < 2",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            90,
+            90
+          ],
+          "snippet": "int qs = std::max(0, qp-24), ts = std::max(0, tp-24);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            91,
+            91
+          ],
+          "snippet": "int n = std::min(std::min(48, (int)q.size()-qs), (int)t.size()-ts), best=0, cur=0;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            95,
+            95
+          ],
+          "snippet": "cur=std::max(0,cur+v); best=std::max(best,cur);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            205,
+            205
+          ],
+          "snippet": "w.best_fast[qi]=seed_window(qs[qi].s,t.s,(int)occ[oi].p,p); w.candidates.push_back(qi);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            215,
+            215
+          ],
+          "snippet": "if (fast < 2) continue;"
+        }
+      ]
+    },
+    {
+      "id": "scores",
+      "title": "Set affine alignment scores",
+      "detail": "Use the fixed substitution matrix; gap open 11, extension 1. Reuse these scores for global alignment.",
+      "methods": [
+        "scoring_system/substitution_scoring/matrix_with_affine_gaps"
+      ],
+      "condition": "If F ≥ 2",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            103,
+            103
+          ],
+          "snippet": "const int go=11, ge=1;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            114,
+            114
+          ],
+          "snippet": "int sub=(ca<0||cb<0) ? -4 : mat[ca][cb];"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            115,
+            115
+          ],
+          "snippet": "e[j]=std::max(prev[j]-go, e[j]-ge);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            116,
+            116
+          ],
+          "snippet": "f=std::max(cur[j-1]-go, f-ge);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            127,
+            127
+          ],
+          "snippet": "const int go=11, ge=1, neg=-1000000000;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            139,
+            139
+          ],
+          "snippet": "int sub=(ca<0||cb<0) ? -4 : mat[ca][cb];"
+        }
+      ]
+    },
+    {
+      "id": "local",
+      "title": "Compute local alignment scores",
+      "detail": "Smith–Waterman over all residue pairs with affine gaps; retain maximum cell score L.",
+      "methods": [
+        "gapped_alignment/matrix_dp/full_matrix_dp"
+      ],
+      "condition": "If F ≥ 2",
+      "drops": "Pairs with L < 13",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            107,
+            107
+          ],
+          "snippet": "std::vector<int> prev(m+1,0), cur(m+1,0), e(m+1,0);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            109,
+            109
+          ],
+          "snippet": "for (int i=1; i<=n; ++i) {"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            112,
+            112
+          ],
+          "snippet": "for (int j=1; j<=m; ++j) {"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            117,
+            117
+          ],
+          "snippet": "int h=std::max(0, std::max(prev[j-1]+sub, std::max(e[j],f)));"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            119,
+            119
+          ],
+          "snippet": "if (h>best) best=h;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            216,
+            216
+          ],
+          "snippet": "int local=local_align(qs[qi].s,t.s);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            217,
+            217
+          ],
+          "snippet": "if (local < 13) continue;"
+        }
+      ]
+    },
+    {
+      "id": "global",
+      "title": "Score global alignments",
+      "detail": "Full affine-gap dynamic programming with penalised end gaps; return terminal score G.",
+      "methods": [
+        "gapped_alignment/matrix_dp/full_matrix_dp"
+      ],
+      "condition": "If L ≥ 13",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            127,
+            127
+          ],
+          "snippet": "const int go=11, ge=1, neg=-1000000000;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            133,
+            133
+          ],
+          "snippet": "for (int j=1;j<=m;++j) prev[j]=-go-(j-1)*ge;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            135,
+            135
+          ],
+          "snippet": "cur[0]=-go-(i-1)*ge;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            140,
+            140
+          ],
+          "snippet": "e[j]=std::max(prev[j]-go,e[j]-ge);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            141,
+            141
+          ],
+          "snippet": "f=std::max(cur[j-1]-go,f-ge);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            142,
+            142
+          ],
+          "snippet": "cur[j]=std::max(prev[j-1]+sub,std::max(e[j],f));"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            146,
+            146
+          ],
+          "snippet": "  return prev[m];"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            218,
+            218
+          ],
+          "snippet": "int global=global_align(qs[qi].s,t.s);"
+        }
+      ]
+    },
+    {
+      "id": "retain",
+      "title": "Retain top composite scores",
+      "detail": "Rank by S=G+4L+2F; keep up to 4,000 hits per query in a min-heap.",
+      "methods": [],
+      "condition": "If L ≥ 13",
+      "drops": "Hits outside the top 4,000",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            32,
+            32
+          ],
+          "snippet": "static const int KEEP = 4000;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            152,
+            152
+          ],
+          "snippet": "if ((int)v.size() < KEEP) { v.push_back(h); std::push_heap(v.begin(),v.end(),HitLess()); return; }"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            153,
+            153
+          ],
+          "snippet": "if (h.score > v.front().score)"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            220,
+            220
+          ],
+          "snippet": "add_hit(best[qi],{global+4*local+2*fast,serial});"
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "title": "Transform and report scores",
+      "detail": "Sort by S; report B=S/20 and E=2^(−B), with E=1e30 if B<−100 and E=0 if B>1000.",
+      "methods": [
+        "statistics/uncalibrated_scores/score_threshold_without_significance"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            242,
+            242
+          ],
+          "snippet": "std::ofstream out(argv[3]); if (!out) return 4;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            246,
+            246
+          ],
+          "snippet": "std::sort(v.begin(),v.end(),[](const Hit&a,const Hit&b){ return a.score>b.score; });"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            249,
+            249
+          ],
+          "snippet": "double bits=h.score/20.0;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            250,
+            250
+          ],
+          "snippet": "double ev = bits < -100.0 ? 1.0e30 : (bits > 1000.0 ? 0.0 : std::exp(-0.6931471805599453*bits));"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            251,
+            251
+          ],
+          "snippet": "out << qs[qi].id << '\\t' << id << '\\t' << ev << '\\t' << bits << '\\n';"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "read"
+    ],
+    [
+      "index"
+    ],
+    [
+      "stream"
+    ],
+    [
+      "seed"
+    ],
+    [
+      "window"
+    ],
+    [
+      "scores"
+    ],
+    [
+      "local"
+    ],
+    [
+      "global"
+    ],
+    [
+      "retain"
+    ],
+    [
+      "report"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 2,
+      "last_row": 8,
+      "label": "For each database protein"
+    }
+  ],
+  "bypass": []
+}
