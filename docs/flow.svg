@@ -56,7 +56,7 @@
 <text x="28" y="651.04" font-size="14" fill="#202c3a" font-weight="600">Filter first-seed windows</text>
 <text x="28" y="671.32" font-size="12" fill="#56657a">Maximise ungapped score F over ≤48 pairs; starts are max(0, seed</text>
 <text x="28" y="686.32" font-size="12" fill="#56657a">position−24) in each sequence.</text>
-<text x="28" y="700.96" font-size="11" fill="#56657a">Drops: pairs with f &lt; 2</text>
+<text x="28" y="700.96" font-size="11" fill="#56657a">Drops: pairs with F &lt; 2</text>
 </g>
 <g data-stage="scores">
 <rect x="16" y="740" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
@@ -71,7 +71,7 @@
 <text x="28" y="895.04" font-size="14" fill="#202c3a" font-weight="600">Compute local alignment scores</text>
 <text x="28" y="915.32" font-size="12" fill="#56657a">Smith–Waterman over all residue pairs with affine gaps; retain</text>
 <text x="28" y="930.32" font-size="12" fill="#56657a">maximum cell score L.</text>
-<text x="28" y="944.96" font-size="11" fill="#56657a">Drops: pairs with l &lt; 13</text>
+<text x="28" y="944.96" font-size="11" fill="#56657a">Drops: pairs with L &lt; 13</text>
 </g>
 <g data-stage="global">
 <rect x="16" y="984" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
